@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#fff);--tx:var(--tg-theme-text-color,#000);--bt:var(--tg-theme-button-color,#2AABEE);--sc:var(--tg-theme-secondary-bg-color,#f1f1f1)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;padding-bottom:64px}
+.page{display:none;padding:16px;animation:f .3s}.page.on{display:block}@keyframes f{from{opacity:0;transform:translateY(10px)}}
+.card{background:var(--sc);border-radius:16px;padding:14px;margin:10px 0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--sc)}
+nav button{flex:1;border:0;background:none;padding:12px;font-size:20px;color:var(--tx)}nav button.on{background:var(--bt);color:#fff}
+button.b{background:var(--bt);color:#fff;border:0;border-radius:12px;padding:10px 16px;font-size:16px}
+canvas{width:100%;background:var(--sc);border-radius:16px;touch-action:none}
+input{width:100%;padding:10px;border-radius:10px;border:1px solid #8884;background:var(--bg);color:var(--tx);font-size:16px}
+</style></head><body>
+<div id="home" class="page on"><h2>👋 <span id="nm">Гость</span></h2>
+<div class="card" id="info"></div>
+<div class="card"><b>Регистрация</b><br><br><input id="email" placeholder="Ваш e-mail"><br><br><button class="b" onclick="reg()">Зарегистрироваться</button><div id="regmsg"></div></div></div>
+<div id="stats" class="page"><h2>📊 Статистика</h2><canvas id="ch" height="260"></canvas>
+<div class="card">Данные обновляются каждую секунду (демо)</div></div>
+<div id="game" class="page"><h2>🎮 Лови звёзды</h2><div>Счёт: <b id="sc">0</b> | Уровень: <b id="lv">1</b> | Рекорд: <b id="hs">0</b></div>
+<canvas id="gc" height="380"></canvas><br><br><button class="b" onclick="startG()">Старт</button>
+<div class="card"><b>🏆 Рекорды</b><ol id="lb"></ol></div></div>
+<div id="set" class="page"><h2>⚙️ Настройки</h2>
+<div class="card"><label><input type="checkbox" id="hap" checked style="width:auto"> Вибро-отклик</label></div>
+<div class="card"><button class="b" onclick="Telegram.WebApp.expand()">Развернуть</button>
+<button class="b" onclick="Telegram.WebApp.close()">Закрыть</button></div></div>
+<nav><button class="on" onclick="go('home',this)">🏠</button><button onclick="go('stats',this)">📊</button><button onclick="go('game',this)">🎮</button><button onclick="go('set',this)">⚙️</button></nav>
+<script>
+const tg=Telegram.WebApp;tg.ready();tg.expand();
+const u=(tg.initDataUnsafe||{}).user||{first_name:'Гость',id:0};
+nm.textContent=u.first_name;
+info.innerHTML=`ID: ${u.id}<br>Username: ${u.username||'—'}<br>Язык: ${u.language_code||'—'}<br>Тема: ${tg.colorScheme}`;
+function hap(){if(document.getElementById('hap').checked&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred('light')}
+function go(id,b){document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));document.getElementById(id).classList.add('on');
+document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');hap();if(id=='stats')draw()}
+function reg(){const e=email.value;if(!/\S+@\S+/.test(e)){regmsg.textContent='Неверный e-mail';return}
+localStorage.email=e;regmsg.textContent='✅ Зарегистрирован: '+e}
+let data=Array.from({length:20},()=>50+Math.random()*40|0);
+function draw(){const c=ch,x=c.getContext('2d');c.width=c.clientWidth;const w=c.width,h=c.height;x.clearRect(0,0,w,h);
+x.strokeStyle='#2AABEE';x.lineWidth=3;x.beginPath();data.forEach((v,i)=>{const px=i*w/19,py=h-v*h/110;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+x.lineTo(w,h);x.lineTo(0,h);x.fillStyle='#2AABEE33';x.fill()}
+setInterval(()=>{data.push(Math.max(10,Math.min(100,data[data.length-1]+(Math.random()*20-10))));data.shift();if(stats.classList.contains('on'))draw()},1000);
+let hs=+localStorage.hs||0;document.getElementById('hs').textContent=hs;
+function lb(){const l=JSON.parse(localStorage.lb||'[]');document.getElementById('lb').innerHTML=l.map(s=>`<li>${s.n}: ${s.s}</li>`).join('')}lb();
+let G;function startG(){const c=gc;c.width=c.clientWidth;if(G)cancelAnimationFrame(G.raf);G={px:c.width/2,s:[],score:0,lv:1,t:0,lives:3};sc.textContent=0;lv.textContent=1;
+c.ontouchmove=c.onmousemove=e=>{const r=c.getBoundingClientRect();G.px=(e.touches?e.touches[0].clientX:e.clientX)-r.left;e.preventDefault()};loop()}
+function loop(){const c=gc,x=c.getContext('2d'),w=c.width,h=c.height;x.clearRect(0,0,w,h);G.t++;
+if(G.t%Math.max(15,45-G.lv*4)==0)G.s.push({x:Math.random()*(w-20)+10,y:0,v:2+G.lv*.6,bad:Math.random()<.25});
+x.fillStyle='#2AABEE';x.fillRect(G.px-30,h-20,60,12);
+G.s=G.s.filter(o=>{o.y+=o.v;x.font='22px serif';x.fillText(o.bad?'💣':'⭐',o.x-11,o.y);
+if(o.y>h-24&&Math.abs(o.x-G.px)<36){if(o.bad){G.lives--;if(tg.HapticFeedback)tg.HapticFeedback.notificationOccurred('error')}else{G.score++;hap()}
+sc.textContent=G.score;G.lv=1+(G.score/8|0);lv.textContent=G.lv;return false}return o.y<h});
+x.font='16px sans-serif';x.fillStyle='#e33';x.fillText('❤️'.repeat(G.lives),8,22);
+if(G.lives<=0){end();return}G.raf=requestAnimationFrame(loop)}
+function end(){if(G.score>hs){hs=G.score;localStorage.hs=hs;document.getElementById('hs').textContent=hs}
+const l=JSON.parse(localStorage.lb||'[]');l.push({n:u.first_name,s:G.score});l.sort((a,b)=>b.s-a.s);localStorage.lb=JSON.stringify(l.slice(0,5));lb();
+tg.showAlert('Игра окончена! Счёт: '+G.score)}
+</script></body></html>
